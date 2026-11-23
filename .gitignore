@@ -1,0 +1,21 @@
+# 凭据与会话 —— 绝不提交
+session_cookies.json
+config.json
+*.session.json
+.cx_qr_login.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# 下载的课程文件（本地保留，不入库）
+chaoxing_downloads/
+downloads/
+
+# 编辑器/系统
+.DS_Store
+Thumbs.db

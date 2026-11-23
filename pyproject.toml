@@ -1,0 +1,26 @@
+[project]
+name = "cx-toolkit"
+version = "0.1.0"
+description = "超星学习通 MCP 工具集：资料/章节任务点文件下载 + 作业题目解析（字体反爬还原）+ 课表/通知查询"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.2.0",
+    "requests>=2.28",
+    "beautifulsoup4>=4.12",
+    "pycryptodome>=3.20",
+    "fonttools>=4.38",
+]
+
+[project.scripts]
+cx-toolkit-mcp = "cx_toolkit.server:main"
+cx-toolkit = "cx_toolkit.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cx_toolkit = ["data/*.json"]
