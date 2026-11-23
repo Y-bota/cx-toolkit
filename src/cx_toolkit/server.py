@@ -574,7 +574,7 @@ def list_chapter_files(course: str = "", max_items: int = 100) -> str:
 
 @mcp.tool()
 def download_chapter_file(course: str = "", index: int = 0,
-                          save_dir: str = "/var/minis/workspace/chaoxing_downloads",
+                          save_dir: str = "/var/minis/shared/chaoxing_downloads",
                           filename: str = "") -> str:
     """下载课程【章节任务点】里的课件文件到本地目录。
 
