@@ -23,7 +23,7 @@
 
 ## 下载归档规则
 
-所有下载统一进入 `/var/minis/shared/chaoxing_downloads/`，按「课程名/章节名」组织：
+所有下载统一进入 `/var/minis/mounts/<挂载文件夹>/`，按「课程名/章节名」组织：
 
 ```
 chaoxing_downloads/
@@ -35,7 +35,7 @@ chaoxing_downloads/
 - **默认只下载文档**（PPT/PPTX/PDF/Word），**不下载视频**（除非用户明确要求）
 - 视频直链走 `ananas/status` 的 `http` 字段（https mp4），文档走 `download`/`pdf`/`preview`
 - 直链签名（`at_`/`ak_`）会过期，下载时按 objectId **实时重新请求**拿新直链
-- 文件在 App 沙箱内，手机系统文件管理器无法直接访问，用 `minis://shared/chaoxing_downloads/...` 链接预览
+- 文件在 App 沙箱内，手机系统文件管理器无法直接访问，用 `minis://mounts/<挂载文件夹>/...` 链接预览
 
 ## 安装
 
