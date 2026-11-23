@@ -540,12 +540,29 @@ def _find_course_dict(s, course: str) -> dict:
     return hit
 
 
+def _default_save_dir() -> str:
+    """自动探测挂载的外部文件夹作为下载目录（不写死用户自定义的挂载名）。
+
+    优先取 /var/minis/mounts/ 下第一个可写的挂载点；无挂载时退回 shared。
+    """
+    import os
+    mounts_root = "/var/minis/mounts"
+    try:
+        for name in sorted(os.listdir(mounts_root)):
+            p = os.path.join(mounts_root, name)
+            if os.path.isdir(p) and os.access(p, os.W_OK):
+                return p
+    except OSError:
+        pass
+    return "/var/minis/shared/chaoxing_downloads"
+
+
 @mcp.tool()
 def list_chapter_files(course: str = "", max_items: int = 100) -> str:
     """列出课程【章节任务点】里的全部课件文件（PPT/PDF/视频/文档）及其直链。
 
     与 list_materials（资料区）互补：资料区是老师单独上传的附件，
-    章节任务点是嵌在章节知识点里的课件（截图里"4.1课件→第五章碳核磁共振谱.ppt"那种）。
+    章节任务点是嵌在章节知识点里的课件。
     返回 名称/类型/所属章节/文件大小/是否可下载/直链。
     """
     from .tools.chapter_files import ChapterMaterials
@@ -574,11 +591,12 @@ def list_chapter_files(course: str = "", max_items: int = 100) -> str:
 
 @mcp.tool()
 def download_chapter_file(course: str = "", index: int = 0,
-                          save_dir: str = "/var/minis/mounts/<挂载文件夹>",
+                          save_dir: str = "",
                           filename: str = "") -> str:
     """下载课程【章节任务点】里的课件文件到本地目录。
 
     index 是 list_chapter_files 结果里的序号；也可直接传直链 URL。
+    save_dir 留空时自动用挂载的外部文件夹（手机本地目录）。
     下载后返回本地路径与大小。资料区文件请用 download_material。
     """
     from .tools.chapter_files import ChapterMaterials
@@ -586,6 +604,8 @@ def download_chapter_file(course: str = "", index: int = 0,
     lg = s.ensure_login()
     if not lg.ok:
         return lg.msg
+    if not save_dir:
+        save_dir = _default_save_dir()
     try:
         c = _find_course_dict(s, course)
         cm = ChapterMaterials(s)

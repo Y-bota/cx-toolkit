@@ -1,32 +1,48 @@
 # cx-toolkit — 超星学习通 MCP 工具集
 
-超星学习通（泛雅平台）资料获取与 AI 辅助工具。纯 HTTP 逆向，无需浏览器自动化。
+> 中文介绍 · [English](#english) · 中文优先
 
-合并自两个开源项目：
-- **[DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)**（底座：课表/资料区/作业/考试/通知/云盘，只读）
-- **[MicroYume/superstar-checker](https://github.com/MicroYume/superstar-checker)**（增强：章节任务点直链、cxsecret 字体反爬解密、作业题目解析、答案暂存）
+**用途 / Purpose**
 
-## 功能
+cx-toolkit 是一个基于纯 HTTP 逆向的超星学习通（泛雅平台）MCP 工具集，让你可以用自然语言让 AI 助手完成：
+
+- **下载课程资料**：列出并下载章节任务点里的课件（PPT/PDF/视频）与课程资料区附件
+- **作业题目解析**：解析作业全部题目，自动还原超星字体反爬（cxsecret）乱码，已提交作业也能抓取（含参考答案）
+- **AI 辅助作答**：AI 直接作答后暂存答案（绝不自动提交，保证学术诚信）
+- **学习信息查询**：课表、作业截止、考试安排、通知、云盘
+
+无需浏览器自动化，纯 HTTP 协议实现，轻量低耗。
+
+## 功能一览
 
 | 工具 | 说明 |
 |---|---|
-| `qr_begin` / `qr_check` | 扫码登录（免密码，手机 App 确认） |
+| `qr_begin` / `qr_check` | 扫码登录（免密码，手机 App 扫码确认） |
 | `login` | 密码登录（环境变量 CHAOXING_PHONE / CHAOXING_PASSWORD） |
 | `list_courses` | 全部课程列表 |
 | `list_chapter_files` | **章节任务点**课件文件列表（PPT/PDF/视频 + 直链） |
-| `download_chapter_file` | 下载章节任务点文件（自动归档） |
+| `download_chapter_file` | 下载章节任务点文件（自动归档到挂载文件夹） |
 | `list_materials` / `download_material` | **资料区**文件列表 / 下载 |
-| `list_homework` / `get_homework_detail` | 作业列表 / 详情 |
-| `get_homework_questions` | **作业题目解析**（自动还原字体反爬，已提交作业也能抓） |
+| `list_homework` / `get_homework_detail` | 作业列表 / 详情（截止/得分） |
+| `get_homework_questions` | **作业题目解析**（自动还原字体反爬，已提交也能抓） |
 | `save_homework` | 答案暂存（**绝不自动提交**） |
 | `get_schedule` / `list_exams` / `list_notices` / `list_pan_files` | 课表 / 考试 / 通知 / 云盘 |
 
+## 借鉴的开源项目 / Credits
+
+本工具合并自两个优秀的开源项目，在此致谢：
+
+- **[DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)** — 底座：课程/资料区/作业/考试/通知/云盘等只读接口，会话管理与反爬处理
+- **[MicroYume/superstar-checker](https://github.com/MicroYume/superstar-checker)** — 增强：章节任务点直链提取、cxsecret 字体反爬解密（字形轮廓哈希）、作业题目解析、答案暂存、扫码登录协议
+
+另参考字体解密算法：[SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy](https://github.com/SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy)（Apache-2.0 / MIT）。
+
 ## 下载归档规则
 
-所有下载统一进入 `/var/minis/mounts/<挂载文件夹>/`，按「课程名/章节名」组织：
+所有下载统一进入挂载的外部文件夹 `/var/minis/mounts/<挂载文件夹>/`，按「课程名/章节名」组织：
 
 ```
-chaoxing_downloads/
+<挂载文件夹>/
 └── <课程名>/
     └── <章节名>/
         └── <文件名>
@@ -35,13 +51,13 @@ chaoxing_downloads/
 - **默认只下载文档**（PPT/PPTX/PDF/Word），**不下载视频**（除非用户明确要求）
 - 视频直链走 `ananas/status` 的 `http` 字段（https mp4），文档走 `download`/`pdf`/`preview`
 - 直链签名（`at_`/`ak_`）会过期，下载时按 objectId **实时重新请求**拿新直链
-- 文件在 App 沙箱内，手机系统文件管理器无法直接访问，用 `minis://mounts/<挂载文件夹>/...` 链接预览
+- 文件保存在挂载的外部文件夹（手机本地），退出 App 后仍可访问；默认下载路径由 `_default_save_dir()` 自动探测挂载点
 
 ## 安装
 
 ```bash
 pip install 'mcp<2' requests beautifulsoup4 pycryptodome fonttools
-# MCP server 注册（Minis 环境）：
+# 注册 MCP server（Minis 环境）：
 minis-mcp-cli add --name cx-toolkit --command python3 \
   --args "-m cx_toolkit.server" --env "PYTHONPATH=/path/to/cx-toolkit/src"
 ```
@@ -56,7 +72,7 @@ minis-mcp-cli call cx-toolkit qr_check
 # 列出章节任务点文件
 minis-mcp-cli call cx-toolkit list_chapter_files course="课程名"
 
-# 下载（自动归档）
+# 下载（自动归档到挂载文件夹）
 minis-mcp-cli call cx-toolkit download_chapter_file course="课程名" index=1
 
 # 解析作业题目（AI 作答）
@@ -78,3 +94,104 @@ minis-mcp-cli call cx-toolkit save_homework course="课程名" answers='{"1":"A"
 ## 免责声明
 
 仅供个人学习资料归档与作业辅助研究。不得用于违反平台规定或学术诚信的用途。答案仅暂存，提交前务必人工核对。
+
+---
+
+<a name="english"></a>
+
+# cx-toolkit — Chaoxing (Superstar) Learning Platform MCP Toolkit
+
+> English version · Chinese preferred
+
+**Purpose**
+
+cx-toolkit is a pure-HTTP-reverse-engineering MCP toolkit for the Chaoxing (Superstar / 学习通) learning platform. It lets you instruct an AI assistant in natural language to:
+
+- **Download course materials**: list & download courseware (PPT/PDF/videos) from chapter task points and course material folders
+- **Parse homework questions**: full question extraction with automatic decryption of Chaoxing's font-based anti-crawler (cxsecret); submitted homework can also be fetched (including reference answers)
+- **AI-assisted answering**: AI answers questions, answers are **saved as draft only — never auto-submitted** (academic integrity)
+- **Study info queries**: timetable, homework deadlines, exams, notices, cloud drive
+
+No browser automation — pure HTTP protocol, lightweight.
+
+## Feature List
+
+| Tool | Description |
+|---|---|
+| `qr_begin` / `qr_check` | QR-code login (password-free, confirm in mobile app) |
+| `login` | Password login (env `CHAOXING_PHONE` / `CHAOXING_PASSWORD`) |
+| `list_courses` | List all courses |
+| `list_chapter_files` | List courseware files (PPT/PDF/video + direct links) in **chapter task points** |
+| `download_chapter_file` | Download chapter task-point files (auto-archived to mounted folder) |
+| `list_materials` / `download_material` | List / download files in course **material area** |
+| `list_homework` / `get_homework_detail` | Homework list / detail (deadline, score) |
+| `get_homework_questions` | **Parse homework questions** (auto font-anti-crawler decrypt; works on submitted ones) |
+| `save_homework` | Save answers as draft (**never auto-submit**) |
+| `get_schedule` / `list_exams` / `list_notices` / `list_pan_files` | Timetable / exams / notices / cloud drive |
+
+## Credits
+
+This toolkit merges two excellent open-source projects — thanks to their authors:
+
+- **[DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)** — base: read-only APIs for courses/materials/homework/exams/notices/cloud drive, session management & anti-crawler handling
+- **[MicroYume/superstar-checker](https://github.com/MicroYume/superstar-checker)** — enhancement: chapter task-point direct links, cxsecret font anti-crawler decryption (glyph contour hashing), homework question parsing, draft answer saving, QR login protocol
+
+Font decryption algorithm also credits [SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy](https://github.com/SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy) (Apache-2.0 / MIT).
+
+## Download Archive Rules
+
+All downloads go into the mounted external folder `/var/minis/mounts/<mount>/`, organized by `course/chapter`:
+
+```
+<mount>/
+└── <course>/
+    └── <chapter>/
+        └── <filename>
+```
+
+- **Documents only by default** (PPT/PPTX/PDF/Word); videos only if explicitly requested
+- Video direct links use the `http` field of `ananas/status` (https mp4); documents use `download`/`pdf`/`preview`
+- Direct-link signatures (`at_`/`ak_`) expire; downloads re-fetch fresh links by objectId in real time
+- Files persist in the mounted external folder (device-local, survives app exit); default path auto-detected by `_default_save_dir()`
+
+## Install
+
+```bash
+pip install 'mcp<2' requests beautifulsoup4 pycryptodome fonttools
+# Register MCP server (Minis environment):
+minis-mcp-cli add --name cx-toolkit --command python3 \
+  --args "-m cx_toolkit.server" --env "PYTHONPATH=/path/to/cx-toolkit/src"
+```
+
+## Usage (MCP)
+
+```bash
+# Login via QR code
+minis-mcp-cli call cx-toolkit qr_begin
+minis-mcp-cli call cx-toolkit qr_check
+
+# List chapter task-point files
+minis-mcp-cli call cx-toolkit list_chapter_files course="CourseName"
+
+# Download (auto-archive to mounted folder)
+minis-mcp-cli call cx-toolkit download_chapter_file course="CourseName" index=1
+
+# Parse homework questions (AI answering)
+minis-mcp-cli call cx-toolkit get_homework_questions course="CourseName" work_id="123"
+minis-mcp-cli call cx-toolkit save_homework course="CourseName" answers='{"1":"A"}'
+```
+
+## Technical Notes
+
+- **Font anti-crawler**: question text uses obfuscated codepoints (font-cxsecret); built-in 30,836 glyph-contour-hash mapping auto-decrypts
+- **mcp version**: uses FastMCP (mcp 1.x); upgrading to mcp 2.x breaks → `pip install 'mcp<2'`
+- **Credential safety**: session cookies stored locally in `session_cookies.json` (gitignored), never in chat/repo
+- **Submitted homework**: `get_homework_questions` also parses it (incl. reference answers) for review
+
+## Skill
+
+Companion Minis skill: `skills/chaoxing-downloads/SKILL.md` (complete agent operating guide + archive rules).
+
+## Disclaimer
+
+For personal study material archiving & homework assistance only. Not for violating platform ToS or academic integrity. Answers are drafts — always verify manually before submitting.
