@@ -4,7 +4,7 @@ description: 超星学习通（cx-toolkit MCP）资料获取技能。当用户�
 version: 1.0.0
 ---
 
-# 超星<挂载文件夹>获取（cx-toolkit）
+# 超星学习通 课件下载（cx-toolkit）
 
 通过已注册的 Minis MCP server `cx-toolkit` 操作超星学习通。工具已就绪，直接调用 `minis-mcp-cli call cx-toolkit <tool> ...` 即可。
 
