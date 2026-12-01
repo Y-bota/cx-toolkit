@@ -674,6 +674,103 @@ def save_homework(course: str = "", work_id: str = "", answers: dict = None) -> 
         return f"暂存答案失败: {_fmt(e)}"
 
 
+@mcp.tool()
+def list_quizzes(course: str = "") -> str:
+    """列出课程的【随堂练习】（App 活动，activeType=42）及每份题目数。
+
+    Web 端看不到随堂练习，本工具走 mobilelearn 活动接口，需要登录。
+    返回 序号/名称/题目数/开始时间，并给出可用 get_quiz_questions 的 active_id。
+    """
+    from .tools import quiz as qz
+    s = _client()
+    lg = s.ensure_login()
+    if not lg.ok:
+        return lg.msg
+    try:
+        c = _find_course_dict(s, course)
+        fid = s.fetch_profile()["fid"]
+        acts = qz.fetch_activities(s, c, fid, "42")
+        if not acts:
+            return f"课程「{c['name']}」没有随堂练习活动。"
+        lines = [f"课程「{c['name']}」随堂练习（共 {len(acts)} 份）:"]
+        for i, a in enumerate(acts, 1):
+            lines.append(f"{i}. {a.get('nameOne')} | active_id={a.get('id')} | {a.get('nameFour') or ''}")
+        return "\n".join(lines)
+    except Exception as e:
+        return f"列出随堂练习失败: {_fmt(e)}"
+
+
+@mcp.tool()
+def get_quiz_questions(course: str = "", active_id: str = "",
+                       index: int = 0) -> str:
+    """解析单份【随堂练习】的全部题目（含选项、我的答案、正确答案、分值）。
+
+    active_id 来自 list_quizzes；也可用 index（list_quizzes 的序号，从 1 起）。
+    图片题会以 [图片] URL 标注，供下载内嵌。
+    """
+    from .tools import quiz as qz
+    s = _client()
+    lg = s.ensure_login()
+    if not lg.ok:
+        return lg.msg
+    try:
+        c = _find_course_dict(s, course)
+        fid = s.fetch_profile()["fid"]
+        if not active_id:
+            acts = qz.fetch_activities(s, c, fid, "42")
+            if not acts:
+                return f"课程「{c['name']}」没有随堂练习。"
+            if not (1 <= index <= len(acts)):
+                return f"index 超出范围（1–{len(acts)}）"
+            active_id = str(acts[index - 1]["id"])
+        data = qz.fetch_quiz(s, active_id)
+        qs = [qz.normalize_quiz(q) for q in (data.get("questionlist") or [])]
+        out = [f"随堂练习（active_id={active_id}）共 {len(qs)} 题:"]
+        for i, q in enumerate(qs, 1):
+            out.append(f"\n{i}. [{q['type']}] {q['stem']}")
+            for u in q["stem_images"]:
+                out.append(f"   [图片] {u}")
+            for o in q["options"]:
+                if o["name"] and o["text"]:
+                    out.append(f"   {o['name']}. {o['text']}")
+                for u in o["images"]:
+                    out.append(f"   [图片] {u}")
+            if q["my_answer"]:
+                out.append(f"   我的答案: {q['my_answer']}")
+            if q["right_answer"]:
+                out.append(f"   正确答案: {q['right_answer']}")
+            if q["score"]:
+                out.append(f"   （{q['score']} 分）")
+        return "\n".join(out)
+    except Exception as e:
+        return f"解析随堂练习失败: {_fmt(e)}"
+
+
+@mcp.tool()
+def list_exams_done(course: str = "") -> str:
+    """列出【已完成】的考试（期中/期末等），含成绩与作答状态。
+
+    走 examlist 的 status=3——不传 status 只会看到几行陈年旧数据。
+    注意：题目能否查看取决于教师是否开放「考后查看」，本工具只给列表与成绩。
+    """
+    from .tools import quiz as qz
+    s = _client()
+    lg = s.ensure_login()
+    if not lg.ok:
+        return lg.msg
+    try:
+        rows = qz.fetch_exam_list(s, "3")
+        if not rows:
+            return "没有已完成的考试记录。"
+        lines = [f"已完成考试（共 {len(rows)} 场）:"]
+        for r in rows:
+            lines.append(f"{r['index']}. {r['name']} | {r['time']} | "
+                         f"{r['duration']}min | {r['answer']} | {r['score']} 分")
+        return "\n".join(lines)
+    except Exception as e:
+        return f"列出考试失败: {_fmt(e)}"
+
+
 def main() -> None:
     """stdio 入口（python -m xuexitong_mcp / xuexitong-mcp 命令）。"""
     mcp.run()

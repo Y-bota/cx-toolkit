@@ -83,7 +83,10 @@ def fetch_homework_questions(client, c: dict, work_id: str = "",
 
 
 def _fetch_homework_items(client, c: dict) -> list[dict]:
-    """作业列表（含 work_id / 详情 URL / 状态），兼容 xuexitong 的 enc 签名。"""
+    """作业列表（含 work_id / 详情 URL / 状态），兼容 xuexitong 的 enc 签名。
+
+    自动翻页，合并所有页的作业（第 2 页起多为随堂练习）。
+    """
     page = client.get(f"{MOOC1}/visit/stucoursemiddle", params={
         "courseid": c["courseid"], "clazzid": c["clazzid"], "cpi": c["cpi"],
         "ismooc2": "1", "v": "2",
@@ -91,11 +94,21 @@ def _fetch_homework_items(client, c: dict) -> list[dict]:
     enc = hidden_value(page.text, "workEnc")
     if not enc:
         raise RuntimeError("课程页未生成作业签名（workEnc），可能未开放作业功能")
-    r = client.get(f"{MOOC1}/mooc2/work/list", params={
-        "courseId": c["courseid"], "classId": c["clazzid"], "cpi": c["cpi"],
-        "ut": "s", "enc": enc, "pageNum": "1",
-    }, headers={"Referer": f"{MOOC2_ANS}/mooc2-ans/mycourse/stu"})
-    return cxdecode.parse_work_list(r.text)
+    items: list[dict] = []
+    seen: set[str] = set()
+    for pagenum in range(1, 20):
+        r = client.get(f"{MOOC1}/mooc2/work/list", params={
+            "courseId": c["courseid"], "classId": c["clazzid"], "cpi": c["cpi"],
+            "ut": "s", "enc": enc, "pageNum": str(pagenum),
+        }, headers={"Referer": f"{MOOC2_ANS}/mooc2-ans/mycourse/stu"})
+        page_items = cxdecode.parse_work_list(r.text)
+        new = [it for it in page_items if str(it.get("work_id")) not in seen]
+        if not new:
+            break
+        for it in new:
+            seen.add(str(it.get("work_id")))
+        items.extend(new)
+    return items
 
 
 def save_homework(client, c: dict, work_id: str, answers: dict) -> dict:
