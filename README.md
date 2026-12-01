@@ -7,7 +7,8 @@
 cx-toolkit 是一个基于纯 HTTP 逆向的超星学习通（泛雅平台）MCP 工具集，让你可以用自然语言让 AI 助手完成：
 
 - **下载课程资料**：列出并下载章节任务点里的课件（PPT/PDF/视频）与课程资料区附件
-- **作业题目解析**：解析作业全部题目，自动还原超星字体反爬（cxsecret）乱码，已提交作业也能抓取（含参考答案）
+- **作业与随堂练习导出**：章节作业题目解析（自动还原字体反爬乱码）、随堂练习（App 活动接口）、含图片题的 Word 导出
+- **考试记录**：已完成考试的列表与成绩（含期中/期末）
 - **AI 辅助作答**：AI 直接作答后暂存答案（绝不自动提交，保证学术诚信）
 - **学习信息查询**：课表、作业截止、考试安排、通知、云盘
 
@@ -26,7 +27,25 @@ cx-toolkit 是一个基于纯 HTTP 逆向的超星学习通（泛雅平台）MCP
 | `list_homework` / `get_homework_detail` | 作业列表 / 详情（截止/得分） |
 | `get_homework_questions` | **作业题目解析**（自动还原字体反爬，已提交也能抓） |
 | `save_homework` | 答案暂存（**绝不自动提交**） |
+| `list_quizzes` / `get_quiz_questions` | **随堂练习**列表 / 题目解析（App 活动接口，Web 端看不到） |
+| `list_exams_done` | **已完成考试**列表与成绩（含期中/期末） |
 | `get_schedule` / `list_exams` / `list_notices` / `list_pan_files` | 课表 / 考试 / 通知 / 云盘 |
+
+## 作业 / 随堂练习 / 考试 抓取要点
+
+三类数据入口完全不同，容易踩坑：
+
+| 类型 | 入口 | 关键 |
+|---|---|---|
+| 章节作业 | `mooc2/work/list` | **必须翻页**，否则会漏 |
+| 随堂练习 | `mobilelearn` 活动接口 | Web 端完全看不到，是 App 活动（`activeType=42`） |
+| 考试 | `exam-ans/.../examlist` | **必须传 `status=3`**，否则只有几行旧数据 |
+
+- 随堂练习列表：`/v2/apis/active/student/activelist` → 数据在 `data.activeList`
+- 随堂练习题目：`/v2/apis/quiz/quizDetail2` → `data.questionlist`（`options` 是 JSON 字符串需二次解析）
+- 考后能否看题取决于教师设置：若页面写「本试卷考后不允许查看」，任何入口都会被退回结果页（系统级限制）
+
+Word 导出用纯标准库手写 OOXML（`docx_builder.py`），不依赖 python-docx；图片按目标宽度等比缩放后内嵌。
 
 ## 借鉴的开源项目 / Credits
 
@@ -34,6 +53,10 @@ cx-toolkit 是一个基于纯 HTTP 逆向的超星学习通（泛雅平台）MCP
 
 - **[DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)** — 底座：课程/资料区/作业/考试/通知/云盘等只读接口，会话管理与反爬处理
 - **[MicroYume/superstar-checker](https://github.com/MicroYume/superstar-checker)** — 增强：章节任务点直链提取、cxsecret 字体反爬解密（字形轮廓哈希）、作业题目解析、答案暂存、扫码登录协议
+
+随堂练习接口另参考：
+- **[Samueli924/chaoxing](https://github.com/Samueli924/chaoxing)** — `get_activity_list`（mobilelearn 活动列表）
+- **[Kenxu2022/CXUtils](https://github.com/Kenxu2022/CXUtils)** — `Quiz.getQuizProblem`（quizDetail2 题目解析）
 
 另参考字体解密算法：[SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy](https://github.com/SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy)（Apache-2.0 / MIT）。
 
@@ -89,7 +112,10 @@ minis-mcp-cli call cx-toolkit save_homework course="课程名" answers='{"1":"A"
 
 ## Skill
 
-配套 Minis skill：`skills/chaoxing-downloads/SKILL.md`（AI 使用本工具集的完整操作指引与归档规则）。
+配套 Minis skill（两份，职责分开）：
+
+- `skills/chaoxing-downloads/SKILL.md` — **课件下载**：章节任务点/资料区文件的列出与下载、归档规则
+- `skills/chaoxing-exam-homework/SKILL.md` — **作业与考试**：随堂练习、章节作业、考试记录的抓取，以及含图片题的 Word 导出
 
 ## 免责声明
 
@@ -108,7 +134,8 @@ minis-mcp-cli call cx-toolkit save_homework course="课程名" answers='{"1":"A"
 cx-toolkit is a pure-HTTP-reverse-engineering MCP toolkit for the Chaoxing (Superstar / 学习通) learning platform. It lets you instruct an AI assistant in natural language to:
 
 - **Download course materials**: list & download courseware (PPT/PDF/videos) from chapter task points and course material folders
-- **Parse homework questions**: full question extraction with automatic decryption of Chaoxing's font-based anti-crawler (cxsecret); submitted homework can also be fetched (including reference answers)
+- **Export homework & in-class quizzes**: homework question extraction with automatic font-anti-crawler decryption; in-class quizzes via the mobile app activity API; Word export with embedded question images
+- **Exam records**: completed exams (midterm/final) with scores
 - **AI-assisted answering**: AI answers questions, answers are **saved as draft only — never auto-submitted** (academic integrity)
 - **Study info queries**: timetable, homework deadlines, exams, notices, cloud drive
 
@@ -127,7 +154,25 @@ No browser automation — pure HTTP protocol, lightweight.
 | `list_homework` / `get_homework_detail` | Homework list / detail (deadline, score) |
 | `get_homework_questions` | **Parse homework questions** (auto font-anti-crawler decrypt; works on submitted ones) |
 | `save_homework` | Save answers as draft (**never auto-submit**) |
+| `list_quizzes` / `get_quiz_questions` | **In-class quizzes** list / question parsing (mobile app activity API — invisible on web) |
+| `list_exams_done` | **Completed exams** with scores (midterm/final) |
 | `get_schedule` / `list_exams` / `list_notices` / `list_pan_files` | Timetable / exams / notices / cloud drive |
+
+## Homework / Quiz / Exam Fetching Notes
+
+The three sources are entirely different entry points — easy to get wrong:
+
+| Type | Endpoint | Key point |
+|---|---|---|
+| Chapter homework | `mooc2/work/list` | **Must paginate**, otherwise items are missed |
+| In-class quiz | `mobilelearn` activity API | Invisible on web — it's an app activity (`activeType=42`) |
+| Exam | `exam-ans/.../examlist` | **Must pass `status=3`**, otherwise only a few stale rows |
+
+- Quiz list: `/v2/apis/active/student/activelist` → data lives in `data.activeList`
+- Quiz questions: `/v2/apis/quiz/quizDetail2` → `data.questionlist` (`options` is a JSON string needing a second parse)
+- Whether a finished exam's questions are viewable depends on the teacher's setting: when the page says "本试卷考后不允许查看", every entry point redirects to the result page (server-side restriction)
+
+Word export is hand-written OOXML using only the standard library (`docx_builder.py`), no python-docx dependency; images are embedded after scaling to a target width.
 
 ## Credits
 
@@ -135,6 +180,10 @@ This toolkit merges two excellent open-source projects — thanks to their autho
 
 - **[DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)** — base: read-only APIs for courses/materials/homework/exams/notices/cloud drive, session management & anti-crawler handling
 - **[MicroYume/superstar-checker](https://github.com/MicroYume/superstar-checker)** — enhancement: chapter task-point direct links, cxsecret font anti-crawler decryption (glyph contour hashing), homework question parsing, draft answer saving, QR login protocol
+
+Quiz endpoints also reference:
+- **[Samueli924/chaoxing](https://github.com/Samueli924/chaoxing)** — `get_activity_list` (mobilelearn activity list)
+- **[Kenxu2022/CXUtils](https://github.com/Kenxu2022/CXUtils)** — `Quiz.getQuizProblem` (quizDetail2 question parsing)
 
 Font decryption algorithm also credits [SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy](https://github.com/SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy) (Apache-2.0 / MIT).
 
@@ -190,7 +239,10 @@ minis-mcp-cli call cx-toolkit save_homework course="CourseName" answers='{"1":"A
 
 ## Skill
 
-Companion Minis skill: `skills/chaoxing-downloads/SKILL.md` (complete agent operating guide + archive rules).
+Companion Minis skills (two, with separate scopes):
+
+- `skills/chaoxing-downloads/SKILL.md` — **courseware download**: listing & downloading chapter task-point / material-area files, archive rules
+- `skills/chaoxing-exam-homework/SKILL.md` — **homework & exams**: fetching in-class quizzes, chapter homework and exam records, plus Word export with question images
 
 ## Disclaimer
 
