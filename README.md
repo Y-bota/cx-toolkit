@@ -2,6 +2,49 @@
 
 > 中文介绍 · [English](#english) · 中文优先
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**这是什么 / What is this**
+
+一个 **MCP（Model Context Protocol）服务器**，把超星学习通（泛雅平台）的课程数据接口
+包装成 25 个可被 AI 助手直接调用的工具。纯 HTTP 协议实现，不用浏览器自动化，
+可以在手机上的 AI 客户端（如 Minis）里直接说「帮我把这门课的作业导出来」就能跑。
+
+适合自用与学习研究：资料归档、作业题目整理、进度查看。
+
+**仓库状态**
+
+| 项 | 说明 |
+|---|---|
+| 语言 / 依赖 | Python 3.10+；`mcp<2`、`requests`、`beautifulsoup4`、`pycryptodome`、`fonttools` |
+| 规模 | 约 3.3k 行 Python + 1.5 MB 字形映射数据 |
+| 工具数 | 25 个 MCP 工具 |
+| 许可证 | [MIT](LICENSE)，第三方代码署名见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) |
+| 状态 | 可用。已在真实账号上跑通登录、课件下载、作业/随堂练习导出全流程 |
+| 不包含 | 任何账号 cookie、学号、姓名或个人课程数据（凭据只存本地且已 gitignore） |
+
+**目录结构**
+
+```
+cx-toolkit/
+├── src/cx_toolkit/
+│   ├── client.py           # 会话/登录/课程/资料/作业/考试/通知/云盘接口
+│   ├── server.py           # 25 个 MCP 工具定义（FastMCP）
+│   ├── cli.py              # 命令行入口
+│   ├── docx_builder.py     # 纯标准库生成含内嵌图片的 Word
+│   ├── data/               # 字形轮廓哈希映射表（字体反爬解密用）
+│   └── tools/
+│       ├── chapter_files.py  # 章节任务点课件直链提取
+│       ├── quiz.py           # 随堂练习 + 考试记录（App 活动接口）
+│       ├── homework.py       # 章节作业题目解析
+│       ├── decode.py         # 页面 HTML 解析
+│       ├── secret_font.py    # 字体反爬解密
+│       └── qrlogin.py        # 扫码登录协议
+├── skills/                 # 配套 Minis 技能（AI 操作指引）
+├── LICENSE
+└── THIRD-PARTY-NOTICES.md
+```
+
 **用途 / Purpose**
 
 cx-toolkit 是一个基于纯 HTTP 逆向的超星学习通（泛雅平台）MCP 工具集，让你可以用自然语言让 AI 助手完成：
@@ -49,16 +92,27 @@ Word 导出用纯标准库手写 OOXML（`docx_builder.py`），不依赖 python
 
 ## 借鉴的开源项目 / Credits
 
-本工具合并自两个优秀的开源项目，在此致谢：
+本项目的骨架与核心模块来自下面两个 **MIT** 开源项目，按许可证要求保留署名：
 
-- **[DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)** — 底座：课程/资料区/作业/考试/通知/云盘等只读接口，会话管理与反爬处理
-- **[MicroYume/superstar-checker](https://github.com/MicroYume/superstar-checker)** — 增强：章节任务点直链提取、cxsecret 字体反爬解密（字形轮廓哈希）、作业题目解析、答案暂存、扫码登录协议
+| 项目 | 许可证 | 本项目复用了什么 |
+|---|---|---|
+| **[DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)**<br><sub>Copyright (c) 2026 Wu Jiale</sub> | MIT | `client.py` 的会话管理与课程/资料/作业/考试/通知/云盘接口、`server.py` 底座工具、CLI、扫码登录协议 |
+| **[MicroYume/superstar-checker](https://github.com/MicroYume/superstar-checker)**<br><sub>Copyright (c) 2026 MicroYume</sub> | MIT | `decode.py` 页面解析、`secret_font.py` 字体反爬解密、`data/font_map_table.json` 字形映射表、章节任务点直链提取 |
 
-随堂练习接口另参考：
-- **[Samueli924/chaoxing](https://github.com/Samueli924/chaoxing)** — `get_activity_list`（mobilelearn 活动列表）
-- **[Kenxu2022/CXUtils](https://github.com/Kenxu2022/CXUtils)** — `Quiz.getQuizProblem`（quizDetail2 题目解析）
+字体解密算法的原始出处：
+**[SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy](https://github.com/SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy)**（MIT）
 
-另参考字体解密算法：[SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy](https://github.com/SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy)（Apache-2.0 / MIT）。
+以下 **GPL-3.0** 项目**仅用于确认接口协议格式，未复制任何代码**：
+
+| 项目 | 许可证 | 仅参考了什么 |
+|---|---|---|
+| **[Samueli924/chaoxing](https://github.com/Samueli924/chaoxing)** | GPL-3.0 | `activelist` 活动列表接口的路径与参数 |
+| **[Kenxu2022/CXUtils](https://github.com/Kenxu2022/CXUtils)** | GPL-3.0 | `quizDetail2` 题目接口的路径与参数 |
+
+随堂练习功能的 `tools/quiz.py` 为独立编写。逐条说明见
+**[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)**。
+
+若你是上述项目的作者并认为使用方式需要调整，请提 Issue。
 
 ## 下载归档规则
 
@@ -176,16 +230,30 @@ Word export is hand-written OOXML using only the standard library (`docx_builder
 
 ## Credits
 
-This toolkit merges two excellent open-source projects — thanks to their authors:
+The skeleton and core modules come from these two **MIT**-licensed projects;
+attributions are retained as required by their licenses:
 
-- **[DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)** — base: read-only APIs for courses/materials/homework/exams/notices/cloud drive, session management & anti-crawler handling
-- **[MicroYume/superstar-checker](https://github.com/MicroYume/superstar-checker)** — enhancement: chapter task-point direct links, cxsecret font anti-crawler decryption (glyph contour hashing), homework question parsing, draft answer saving, QR login protocol
+| Project | License | What this project reuses |
+|---|---|---|
+| **[DanMo661/xuexitong-cli](https://github.com/DanMo661/xuexitong-cli)**<br><sub>Copyright (c) 2026 Wu Jiale</sub> | MIT | Session management and course/material/homework/exam/notice/cloud-drive APIs in `client.py`, base tools in `server.py`, CLI, QR-login protocol |
+| **[MicroYume/superstar-checker](https://github.com/MicroYume/superstar-checker)**<br><sub>Copyright (c) 2026 MicroYume</sub> | MIT | Page parsing (`decode.py`), font anti-crawler decryption (`secret_font.py`), glyph map data (`data/font_map_table.json`), chapter task-point link extraction |
 
-Quiz endpoints also reference:
-- **[Samueli924/chaoxing](https://github.com/Samueli924/chaoxing)** — `get_activity_list` (mobilelearn activity list)
-- **[Kenxu2022/CXUtils](https://github.com/Kenxu2022/CXUtils)** — `Quiz.getQuizProblem` (quizDetail2 question parsing)
+Original source of the font decryption algorithm:
+**[SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy](https://github.com/SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy)** (MIT)
 
-Font decryption algorithm also credits [SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy](https://github.com/SocialSisterYi/xuexiaoyi-to-xuexitong-tampermonkey-proxy) (Apache-2.0 / MIT).
+The following **GPL-3.0** projects were **consulted only to confirm API protocol
+formats — no code was copied**:
+
+| Project | License | What was consulted |
+|---|---|---|
+| **[Samueli924/chaoxing](https://github.com/Samueli924/chaoxing)** | GPL-3.0 | Path and parameters of the `activelist` activity endpoint |
+| **[Kenxu2022/CXUtils](https://github.com/Kenxu2022/CXUtils)** | GPL-3.0 | Path and parameters of the `quizDetail2` question endpoint |
+
+The quiz feature (`tools/quiz.py`) is independently written. See
+**[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)** for details.
+
+If you are an author of the projects above and believe the usage should be
+adjusted, please open an Issue.
 
 ## Download Archive Rules
 
