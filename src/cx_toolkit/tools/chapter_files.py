@@ -171,11 +171,22 @@ class ChapterMaterials:
         save_dir/课程名/章节名/文件名。
         """
         import os
-        # 有 object_id：实时取最新直链（视频走 http 字段，文档走 download/pdf）
+        # 有 object_id：实时取最新直链
+        # 文档优先 download（原始文件）→ pdf → preview；
+        # 视频优先 http（mp4 流）。http 字段对文档指向 cs.cldisk.com 的老域名，
+        # 该域名已失效（NXDOMAIN），不能再对文档使用。
         if object_id:
             meta = self._object_status(object_id)
-            fresh = meta.get("http") or meta.get("download") or meta.get("pdf") \
-                or meta.get("preview") or ""
+            want = (filename or meta.get("filename") or "").lower()
+            is_video = want.endswith((".mp4", ".flv", ".avi", ".mov", ".m3u8", ".wmv"))
+            order = ("http", "download", "pdf", "preview") if is_video \
+                else ("download", "pdf", "preview", "http")
+            fresh = ""
+            for key in order:
+                cand = meta.get(key) or ""
+                if cand.startswith("http"):
+                    fresh = cand
+                    break
             if fresh:
                 url = fresh
                 filename = filename or meta.get("filename") or ""
